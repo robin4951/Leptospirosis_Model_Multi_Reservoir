@@ -32,8 +32,8 @@ Temp <- 27
 beta <- 0.3458 #antima26ref
 beta2 <- 1.46*10^-6    #6
 kappa <- 10*10^6 #lara #10000
-delta <- 5
-xi <-500
+delta <- 5 #
+xi <-500 #
 
 ## Parameter list
 parameters <- c(lambda1 = lambda1,
