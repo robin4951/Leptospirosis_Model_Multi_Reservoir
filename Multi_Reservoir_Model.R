@@ -28,7 +28,7 @@ mub <- 0.05
 alpha <- 3.3940
 Tmin <- 7.1 #celcius - antima26ref
 Tmax <- 34 # celcius - antima26ref
-Temp <- 27
+Temp <- 25 # average temp annuallly for malaysia
 beta <- 0.3458 #antima26ref
 beta2 <- 1.46*10^-6    #6
 kappa <- 10*10^6 #lara #10000
@@ -62,26 +62,26 @@ parameters <- c(lambda1 = lambda1,
 
 ## Model Variables + Initial Conditions  ####
 state <- c(Sh = 50000000,
-           Ih = 100,
+           Ih = 10,
            Sa = 15000,
            Ia = 1000,
            Bl = 100)
 
 ## Model Equations ####
-LeptoModelAntimaw_Enviro<-function(t, state, parameters) {
+Lepto_MultiReservoir<-function(t, state, parameters) {
   with(as.list(c(state, parameters)),{
     
     # force of infection - cant fit in params bcs of time depend. var. 
     En = ((Bl*beta2)/(kappa + Bl))
     Td = alpha*(Temp - Tmin)*(1 - exp(beta*(Temp-Tmax)))
-    lambdah = (c2)*Td*(Sh/(Sh+h2))*Ia 
-    lambdaa = (c1)*Td*(Sa/(Sa+h1))*Ia 
+    lambdah = (c2)*(Sh/(Sh+h2))*Ia 
+    lambdaa = (c1)*(Sa/(Sa+h1))*Ia 
     
     # rate of change equns
-    dSh = lambda2 - lambdah - delta*En - dh*Sh + rH*Ih
-    dIh = lambdah + delta*En - dh*Ih - dL2*Ih - rH*Ih
-    dSa = lambda1 - lambdaa - xi*En - da*Sa 
-    dIa = lambdaa + xi*En - da*Ia - dL1*Ia
+    dSh = lambda2 - lambdah - delta*En*Td*Sh - dh*Sh + rH*Ih
+    dIh = lambdah + delta*En*Td*Sh - dh*Ih - dL2*Ih - rH*Ih
+    dSa = lambda1 - lambdaa - xi*En*Td*Sa - da*Sa 
+    dIa = lambdaa + xi*En*Td*Sa - da*Ia - dL1*Ia
     dBl = tau1*Ih + tau2*Ia - mub*Bl
     
     list(c(dSh, dIh, dSa, dIa, dBl)) # rate of change
@@ -94,7 +94,7 @@ times <- seq(0, 100, by = 0.01)
 
 
 ## Model Integration ####
-out <- ode(y = state, times = times, func = LeptoModelAntimaw_Enviro, parms = parameters)
+out <- ode(y = state, times = times, func = Lepto_MultiReservoir, parms = parameters)
 summary(out)
 
 
@@ -102,12 +102,12 @@ df <- as.data.frame(out)
 
 ## Plotting Time - png ####
 
-png("LeptoModelAntimaw_Enviro.png11", width = 1600, height = 1200, res = 150)
+png("MultiReservoir_Test1_Output3.0", width = 1600, height = 1200, res = 150)
 
 par(oma = c(0, 0, 2, 0))
 plot(out, xlab = "time", ylab = "-")
 plot(out[, "Sh"], out[, "Bl"], pch = ".")
-mtext(outer = TRUE, side = 3, "Leptospirosis Modelled Equations for Transmission", cex = 1.5)
+mtext(outer = TRUE, side = 3, "Multi Reservoir Model, B(0)=100 T=25C", cex = 1.5)
 
 dev.off() ## plots go into file not plots plane 
 
@@ -122,10 +122,10 @@ df$Nh <- df$Sh + df$Ih
 df$N <- df$Na + df$Nh
 
 
-png("MultiReservoir_T_27C.png", width = 1600, height = 1200, res = 160)
+png("MultiReservoir_Test1.png", width = 1600, height = 1200, res = 160)
 
 # replicate the papers plots via overlapping variables againt time 
-LeptoModelAntimaw_Enviro_plot <- function(vars, colrs, lty = 1, main, ylab = "Population", lwd = 2)
+Lepto_MultiReservoir_plot <- function(vars, colrs, lty = 1, main, ylab = "Population", lwd = 2)
 {matplot(df$time,df[,vars], type = "l", col = colrs, lty = 1, lwd = 2, xlab = "time", ylab = ylab, main = main)
   legend("right", legend = vars, col = colrs, lty = 1, lwd = 2, cex =0.7, bty = "n")}
 
@@ -134,26 +134,26 @@ par(mfrow = c(2,2), oma = c(0, 0, 3, 0), mar = c(4, 4, 3, 1))
 
 
 ## plot 1 -humans 
-LeptoModelAntimaw_Enviro_plot(vars = c("Ih"),
+Lepto_MultiReservoir_plot(vars = c("Ih"),
                        colrs = c("navy"),
                        main = "Human Transmission")
 
 ## plot 2 - human exposed, infected, recovered 
-LeptoModelAntimaw_Enviro_plot(vars = c("Ih", "Ia"),
+Lepto_MultiReservoir_plot(vars = c("Ih", "Ia"),
                        colrs = c("navy", "darkred"),
                        main = "Infections")
 
 ## plot 3 - rodents 
-LeptoModelAntimaw_Enviro_plot(vars = c("Sa", "Na", "Ia"),
+Lepto_MultiReservoir_plot(vars = c("Sa", "Na", "Ia"),
                        colrs = c("orange", "red", "darkred"),
                        main = "Rodent Transmission")
 
 ## plot 4 - populations
-LeptoModelAntimaw_Enviro_plot(vars = c("N", "Na", "Nh"),
-                       colrs = c("green4", "red", "blue"),
-                       main = "Populations")
+Lepto_MultiReservoir_plot(vars = c("Bl"),
+                       colrs = c("green4"),
+                       main = "Bacteria")
 
-mtext("Multi Reservoir, Temp 27C", 
+mtext("Multi Reservoir Model, B(0)=100 T=25C", 
       outer = TRUE, side = 3, cex = 1.4)
 
 dev.off()
